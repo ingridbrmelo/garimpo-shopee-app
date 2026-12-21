@@ -1,0 +1,722 @@
+<!doctype html><html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Garimpo Shopee</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#FFF3E3">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icone-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garimpo Shopee">
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* layout: casca com barra de abas fixa embaixo (Oportunidades/Em Alta/Categorias/Explorar);
+       cada aba busca seu próprio arquivo de dados sob demanda, nada embutido de uma vez só */
+    /* identidade visual multicolorida: cada cor tem um papel fixo (não é decoração
+       aleatória) — azul = marca/ações primárias, laranja = seleção/destaque, amarelo =
+       score, verde = comissão/sucesso, lilás = área de categorias. *-ink são variantes
+       mais escuras das cores vivas, usadas só onde a cor pura não teria contraste
+       suficiente pro texto (ex.: tab ativa sobre fundo branco). Modo escuro removido
+       de propósito — o app é sempre claro, independente da preferência do sistema. */
+    --bg: #EAF3FC;
+    --header-bg: #FFF3E3;
+    --surface: #ffffff;
+    --surface-sunken: #DCEAFA;
+    --fg: #1A2B3D;
+    --muted: #5B7184;
+    --border: #D3E3F2;
+    --accent: #2878D0;
+    --accent-ink: #ffffff;
+    --accent2: #FF8733;
+    --accent2-bg: #FFE9D1;
+    --accent2-ink: #B35900;
+    --amarelo: #FFD166;
+    --amarelo-bg: #FFF6E0;
+    --verde: #65C9A5;
+    --verde-ink: #157A5E;
+    --lilas: #B9A2F5;
+    --lilas-ink: #7C5CD1;
+    --success: #159957;
+    --success-bg: #E1F6EA;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: Inter, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  h1, h2, .brand { font-family: "Space Grotesk", Inter, sans-serif; }
+
+  .appbar {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10;
+    margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+    padding: 14px max(16px, env(safe-area-inset-left, 0px)) 12px max(16px, env(safe-area-inset-right, 0px));
+    background: var(--header-bg); color: var(--fg);
+    border-bottom: 3px solid var(--accent2);
+    box-shadow: 0 2px 8px rgba(26,43,61,.08);
+  }
+  .appbar .brand { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--accent); }
+  .appbar .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -2px 8px rgba(26,43,61,.08);
+  }
+  .tab-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 9px 2px 8px; background: none; border: none; color: var(--muted);
+    font-size: 10.5px; font-weight: 600; cursor: pointer;
+  }
+  .tab-btn svg { width: 21px; height: 21px; }
+  .tab-btn[aria-current="true"] { color: var(--accent); }
+  .tab-btn[data-view="em-alta"][aria-current="true"] { color: var(--accent2-ink); }
+  .tab-btn[data-view="categorias"][aria-current="true"] { color: var(--lilas-ink); }
+  .tab-btn[data-view="explorar"][aria-current="true"] { color: var(--verde-ink); }
+
+  .view { display: none; padding: 14px 0 20px; }
+  .view.ativa { display: block; }
+
+  .secao-titulo { font-size: 15px; font-weight: 700; margin: 4px 0 2px; display: flex; align-items: center; justify-content: space-between; }
+  .secao-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  /* área de Categorias: toque lilás contido só no título, no link de voltar e no
+     contador/seta das linhas — nada de faixas coloridas por categoria. */
+  #view-categorias .secao-titulo { color: var(--lilas-ink); }
+
+  .busca {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 9px 12px; margin-bottom: 10px;
+  }
+  .busca input { border: none; outline: none; background: transparent; color: var(--fg); font: inherit; font-size: 14px; width: 100%; }
+  .busca svg { flex-shrink: 0; color: var(--muted); }
+
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent2); border-color: var(--accent2); color: var(--fg); }
+
+  .feed { display: flex; flex-direction: column; gap: 12px; }
+  .vazio, .carregando { text-align: center; color: var(--muted); padding: 40px 12px; font-size: 13.5px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    display: flex; gap: 0; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(26,43,61,.08), 0 1px 2px rgba(26,43,61,.04);
+  }
+  .card .capa { position: relative; width: 104px; flex-shrink: 0; background: var(--surface-sunken); }
+  .card .capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .capa .placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .card .corpo { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+  .card .nome { font-size: 13.5px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .badges { display: flex; flex-wrap: wrap; gap: 5px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .badge { background: var(--surface-sunken); color: var(--muted); border-radius: 7px; padding: 3px 7px; font-weight: 600; }
+  .badge.comissao { background: var(--verde); color: var(--fg); }
+  .badge.score { background: var(--amarelo); color: var(--fg); }
+  .badge.grupo { background: var(--accent2); color: var(--fg); }
+  .card .motivo { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .card .rodape-card { display: flex; justify-content: flex-end; margin-top: 2px; }
+  .btn-copiar-link {
+    display: flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--surface-sunken);
+    color: var(--fg); border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .btn-copiar-link.feito { background: var(--success-bg); color: var(--success); border-color: transparent; }
+
+  .carregar-mais {
+    display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+
+  .lista-categorias { display: flex; flex-direction: column; gap: 6px; }
+  .cat-item {
+    display: flex; align-items: center; justify-content: space-between; padding: 13px 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px;
+  }
+  .cat-item .contagem { font-size: 12px; color: var(--lilas-ink); font-weight: 600; }
+  .voltar { display: inline-flex; align-items: center; gap: 6px; color: var(--lilas-ink); font-weight: 700; font-size: 13.5px; background: none; border: none; cursor: pointer; margin-bottom: 8px; padding: 4px 0; }
+
+  /* modal de detalhe do grupo */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .18s; }
+  .overlay.aberto { opacity: 1; pointer-events: auto; }
+  .modal {
+    position: fixed; left: 0; right: 0; bottom: 0; max-height: 86vh; z-index: 41;
+    background: var(--surface); border-radius: 18px 18px 0 0; transform: translateY(100%);
+    transition: transform .22s ease; overflow-y: auto;
+    padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px));
+    box-shadow: 0 -4px 20px rgba(26,43,61,.15);
+  }
+  .modal.aberto { transform: translateY(0); }
+  .modal-fecha { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 14px; }
+  .modal h2 { font-size: 16px; margin: 0 0 10px; line-height: 1.3; }
+  .anuncio-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; font-size: 12.5px;
+  }
+  .anuncio-item.melhor { border-color: var(--accent2); background: var(--accent2-bg); }
+  .anuncio-item .dados { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .anuncio-item .loja { color: var(--muted); font-size: 11px; }
+  .anuncio-item .preco { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .anuncio-item a { flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: var(--accent); text-decoration: none; }
+
+  .acoes-modal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .acao {
+    display: flex; align-items: center; justify-content: center; gap: 6px; border: none; background: var(--surface-sunken);
+    color: var(--fg); border-radius: 10px; padding: 11px 4px; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .acao.feito { background: var(--success-bg); color: var(--success); }
+  .acao.marcar[aria-pressed="true"] { background: var(--verde); color: var(--fg); }
+
+  .legenda-box { background: var(--surface-sunken); border-radius: 10px; padding: 9px 10px; font-size: 12px; line-height: 1.4; color: var(--muted); white-space: pre-wrap; max-height: 110px; overflow-y: auto; margin-top: 10px; }
+
+  .score-detalhe { background: var(--amarelo-bg); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+  .score-detalhe-titulo { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .score-linha { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; font-size: 11.5px; padding: 3px 0; }
+  .score-linha-nome { color: var(--fg); }
+  .score-linha-pts { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fonte { font-size: 10px; color: var(--muted); background: var(--surface); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .fonte-inline { font-size: 10px; font-weight: 500; opacity: .85; }
+  .nota-indicador { font-size: 11px; color: var(--muted); line-height: 1.4; background: var(--surface-sunken); border-radius: 8px; padding: 7px 9px; margin-top: 8px; }
+  footer { text-align: center; color: var(--muted); font-size: 11px; padding: 14px 0 6px; }
+  .sync-postados { margin-top: 6px; display: flex; gap: 14px; justify-content: center; }
+  .sync-postados button { background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 600; cursor: pointer; padding: 2px; text-decoration: underline; }
+</style>
+
+<div class="appbar">
+  <div class="brand">🔍 Garimpo Shopee</div>
+  <div class="sub" id="subtitulo">carregando...</div>
+</div>
+
+<!-- ===== VIEW: Oportunidades (home) ===== -->
+<div class="view ativa" id="view-oportunidades">
+  <div class="secao-titulo">🎯 Oportunidades pra divulgar</div>
+  <div class="secao-sub">Seleção equilibrada entre categorias — não é só pela maior atividade informada.</div>
+  <div class="feed" id="feed-oportunidades"><div class="carregando">Carregando oportunidades...</div></div>
+</div>
+
+<!-- ===== VIEW: Em Alta ===== -->
+<div class="view" id="view-em-alta">
+  <div class="secao-titulo">📈 Em alta</div>
+  <div class="secao-sub">Crescimento comparado com coletas anteriores — nunca por volume acumulado.</div>
+  <div class="feed" id="feed-em-alta"><div class="carregando">Carregando...</div></div>
+</div>
+
+<!-- ===== VIEW: Categorias ===== -->
+<div class="view" id="view-categorias">
+  <div id="categorias-lista-wrap">
+    <div class="secao-titulo">📂 Categorias</div>
+    <div class="secao-sub">Todas as categorias reais da coleta.</div>
+    <div class="lista-categorias" id="lista-categorias"><div class="carregando">Carregando...</div></div>
+  </div>
+  <div id="categoria-detalhe-wrap" hidden>
+    <button class="voltar" id="btnVoltarCategorias">← Categorias</button>
+    <div class="secao-titulo" id="categoria-detalhe-titulo"></div>
+    <div class="chips" id="chips-ordenar-categoria"></div>
+    <div class="feed" id="feed-categoria"></div>
+  </div>
+</div>
+
+<!-- ===== VIEW: Explorar Catálogo ===== -->
+<div class="view" id="view-explorar">
+  <div class="secao-titulo">🔍 Explorar catálogo</div>
+  <div class="secao-sub" id="explorar-sub">Base completa — busca, filtro e ordenação.</div>
+  <label class="busca">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="busca-explorar" type="text" placeholder="Buscar produto...">
+  </label>
+  <div class="chips" id="chips-ordenar-explorar"></div>
+  <div class="feed" id="feed-explorar"><div class="carregando">Toque aqui pra carregar o catálogo completo...</div></div>
+</div>
+
+<footer>
+  Garimpo Shopee · <span id="rodape-info"></span>
+  <div class="sync-postados">
+    <button id="btnExportarPostados" type="button">Exportar marcados</button>
+    <button id="btnImportarPostados" type="button">Importar marcados</button>
+    <input type="file" id="inputImportarPostados" accept="application/json" hidden>
+  </div>
+</footer>
+
+<div class="tabbar">
+  <button class="tab-btn" data-view="oportunidades" aria-current="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    Oportunidades
+  </button>
+  <button class="tab-btn" data-view="em-alta">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+    Em Alta
+  </button>
+  <button class="tab-btn" data-view="categorias">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Categorias
+  </button>
+  <button class="tab-btn" data-view="explorar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    Explorar
+  </button>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="modal" id="modal">
+  <div class="modal-fecha"></div>
+  <div id="modal-conteudo"></div>
+</div>
+
+<script>
+const ICONES = {
+  legenda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  abrir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M20 6L9 17l-5-5"/></svg>',
+  sacola: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="30" height="30"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 4.5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L12.5 19.5"/></svg>',
+};
+
+function linkDoMelhorAnuncio(g) {
+  if (!g.anuncios || !g.anuncios.length) return null;
+  const item = g.anuncios.find(a => a.itemId === g.melhor_anuncio_item_id) || g.anuncios[0];
+  return item && item.offerLink ? item.offerLink : null;
+}
+
+function lerPostados() {
+  try { return new Set(JSON.parse(localStorage.getItem('shopee_postados_grupo') || '[]')); } catch { return new Set(); }
+}
+function salvarPostados(set) {
+  try { localStorage.setItem('shopee_postados_grupo', JSON.stringify([...set])); } catch {}
+}
+let postados = lerPostados();
+
+// ---------- exportar/importar "marcado como postado" (sincronização manual entre aparelhos) ----------
+// Site estático sem servidor — não dá pra sincronizar sozinho em tempo
+// real entre celular e computador. Em vez disso: exporta um arquivo
+// pequeno com os IDs marcados, que pode ser importado no outro
+// aparelho (soma com o que já tiver marcado, nunca substitui nem apaga).
+function exportarPostados() {
+  const conteudo = JSON.stringify([...postados], null, 2);
+  const blob = new Blob([conteudo], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const hoje = new Date().toISOString().slice(0, 10);
+  a.href = url; a.download = `garimpo-postados-${hoje}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importarPostados(arquivo) {
+  const leitor = new FileReader();
+  leitor.onload = () => {
+    let ids;
+    try { ids = JSON.parse(leitor.result); } catch { ids = null; }
+    if (!Array.isArray(ids)) {
+      alert('Arquivo inválido — exporte de novo no outro aparelho e tente importar esse arquivo.');
+      return;
+    }
+    ids.forEach(id => postados.add(id));
+    salvarPostados(postados);
+    alert(`${ids.length} marcação(ões) importada(s) e somada(s) com as que já existiam neste aparelho.`);
+    location.reload();
+  };
+  leitor.readAsText(arquivo);
+}
+
+document.getElementById('btnExportarPostados').onclick = exportarPostados;
+document.getElementById('btnImportarPostados').onclick = () => document.getElementById('inputImportarPostados').click();
+document.getElementById('inputImportarPostados').onchange = (e) => {
+  if (e.target.files[0]) importarPostados(e.target.files[0]);
+  e.target.value = '';
+};
+
+function moeda(valor) {
+  const n = parseFloat(valor);
+  if (Number.isNaN(n)) return valor ?? '-';
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function copiar(texto, botao) {
+  const original = botao.innerHTML;
+  const feito = () => {
+    botao.classList.add('feito');
+    botao.innerHTML = ICONES.check + ' Copiado';
+    setTimeout(() => { botao.classList.remove('feito'); botao.innerHTML = original; }, 1300);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(feito).catch(() => fallback());
+  } else fallback();
+  function fallback() {
+    const area = document.createElement('textarea');
+    area.value = texto; document.body.appendChild(area); area.select();
+    try { document.execCommand('copy'); } catch {}
+    document.body.removeChild(area); feito();
+  }
+}
+
+// ---------- navegação por abas ----------
+const views = ['oportunidades', 'em-alta', 'categorias', 'explorar'];
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => irPara(btn.dataset.view);
+});
+function irPara(nome) {
+  views.forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('ativa', v === nome);
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-current', String(b.dataset.view === nome)));
+  if (nome === 'explorar' && !explorarCarregado) carregarExplorar();
+}
+
+// ---------- cache de categorias (foto vem daqui, buscada 1x só) ----------
+const cacheCategorias = new Map(); // slug -> array de grupos completos
+async function obterCategoria(s) {
+  if (cacheCategorias.has(s)) return cacheCategorias.get(s);
+  const resp = await fetch(`dados/categoria-${s}.json`, {cache: 'no-cache'});
+  const dados = await resp.json();
+  cacheCategorias.set(s, dados);
+  return dados;
+}
+function slugify(nome) {
+  return nome.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+// ---------- card ----------
+function montarCard(g) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.onclick = () => abrirModal(g);
+
+  const capa = document.createElement('div');
+  capa.className = 'capa';
+  if (g.imageUrl) {
+    const img = document.createElement('img');
+    img.src = g.imageUrl; img.loading = 'lazy'; img.alt = g.nome || '';
+    img.onerror = () => { img.remove(); capa.innerHTML = `<div class="placeholder">${ICONES.sacola}</div>`; };
+    capa.appendChild(img);
+  } else {
+    capa.innerHTML = `<div class="placeholder">${ICONES.sacola}</div>`;
+  }
+  card.appendChild(capa);
+
+  const corpo = document.createElement('div');
+  corpo.className = 'corpo';
+  const jaPostado = postados.has(g.grupo_id);
+  const linkCopiavel = linkDoMelhorAnuncio(g);
+  corpo.innerHTML = `
+    <div class="nome">${(g.nome || '').replace(/</g,'&lt;')}${jaPostado ? ' ✓' : ''}</div>
+    <div class="badges">
+      <span class="badge score">⚡ ${g.score}</span>
+      <span class="badge">R$ ${moeda(g.menor_preco)}</span>
+      ${g.commission ? `<span class="badge comissao">💰 R$ ${moeda(g.commission)}</span>` : ''}
+      ${g.qtd_anuncios > 1 ? `<span class="badge grupo">${g.qtd_anuncios} anúncios</span>` : ''}
+    </div>
+    <div class="motivo">${(g.motivo || '').replace(/</g,'&lt;')}</div>
+    ${linkCopiavel ? `<div class="rodape-card"><button class="btn-copiar-link" type="button">${ICONES.link} Copiar link</button></div>` : ''}
+  `;
+  if (linkCopiavel) {
+    const btnLink = corpo.querySelector('.btn-copiar-link');
+    btnLink.onclick = (e) => { e.stopPropagation(); copiar(linkCopiavel, e.currentTarget); };
+  }
+  card.appendChild(corpo);
+  return card;
+}
+
+function renderizarFeed(container, grupos, mensagemVazio) {
+  container.innerHTML = '';
+  if (!grupos.length) {
+    container.innerHTML = `<div class="vazio">${mensagemVazio}</div>`;
+    return;
+  }
+  grupos.forEach(g => container.appendChild(montarCard(g)));
+}
+
+// ---------- modal de detalhe ----------
+const overlayEl = document.getElementById('overlay');
+const modalEl = document.getElementById('modal');
+overlayEl.onclick = fecharModal;
+function fecharModal() { overlayEl.classList.remove('aberto'); modalEl.classList.remove('aberto'); }
+
+function abrirModal(g) {
+  const linhasAnuncios = g.anuncios
+    .slice()
+    .sort((a,b) => (parseFloat(a.price)||0) - (parseFloat(b.price)||0))
+    .map(a => {
+      const destaque = a.itemId === g.melhor_anuncio_item_id;
+      return `
+      <div class="anuncio-item ${destaque ? 'melhor' : ''}">
+        <div class="dados">
+          <span class="preco">R$ ${moeda(a.price)}${destaque ? ' · ⭐ recomendado' : ''}</span>
+          <span class="loja">${(a.shopName||'loja não informada').replace(/</g,'&lt;')}${a.tipo_loja==='oficial'?' · 🏬 oficial':''}</span>
+          <span class="loja">${a.commission ? '💰 R$ '+moeda(a.commission) : ''} ${a.sales ? '· '+a.sales+' (atividade informada)' : ''} ${a.ratingStar ? '· ⭐ '+a.ratingStar : ''}</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end; flex-shrink:0">
+          ${a.offerLink ? `<button type="button" class="btn-copiar-link" data-link="${a.offerLink.replace(/"/g,'&quot;')}" style="padding:5px 8px">${ICONES.link} Copiar</button>` : ''}
+          ${a.offerLink ? `<a href="${a.offerLink}" target="_blank" onclick="event.stopPropagation()">Abrir ↗</a>` : '<span class="loja">sem link</span>'}
+        </div>
+      </div>
+    `;
+    }).join('');
+
+  const jaPostado = postados.has(g.grupo_id);
+  const d = g.detalhe_score || {};
+  const linhasScore = [
+    ['Atividade informada', d.demanda, 25, 'Dado da Shopee'],
+    ['Comissão', d.comissao, 25, 'Dado da Shopee'],
+    ['Concorrência', d.concorrencia, 15, 'Indicador calculado'],
+    ['Preço de impulso', d.preco, 10, 'Estimativa do app'],
+    ['Potencial pra vídeo', d.potencial_video, 15, 'Estimativa do app'],
+    ['Tendência', d.tendencia, 10, 'Histórico próprio'],
+  ].map(([nome, pts, max, fonte]) => `
+    <div class="score-linha">
+      <span class="score-linha-nome">${nome}</span>
+      <span class="score-linha-pts">${pts}/${max}</span>
+      <span class="fonte">${fonte}</span>
+    </div>`).join('');
+
+  const dc = g.detalhe_score_comercial || {};
+  const linhasScoreComercial = g.score_comercial == null ? '' : [
+    ['Comissão em R$', dc.comissao_rs, 35, 'Dado da Shopee'],
+    ['% de comissão sobre o preço', dc.pct_comissao, 15, 'Dado da Shopee'],
+    ['Preço competitivo no grupo', dc.preco_competitivo, 15, 'Indicador calculado'],
+    ['Nota', dc.nota, 10, dc.nota == null ? 'Dado ausente' : 'Dado da Shopee'],
+    ['Atividade própria', dc.atividade_propria, 15, 'Dado da Shopee'],
+    ['Potencial pra vídeo', dc.potencial_video, 10, 'Estimativa do app'],
+  ].map(([nome, pts, max, fonte]) => `
+    <div class="score-linha">
+      <span class="score-linha-nome">${nome}</span>
+      <span class="score-linha-pts">${pts == null ? '—' : pts}/${max}</span>
+      <span class="fonte">${fonte}</span>
+    </div>`).join('');
+
+  const TEXTOS_EVIDENCIA = {
+    oferta_com_atividade: '✅ Atividade própria observada',
+    demanda_observada_grupo: '🔎 Atividade observada em anúncios semelhantes',
+    demanda_nao_observada_grupo: '➖ Sem atividade observada nos anúncios semelhantes',
+    dados_insuficientes: 'ℹ️ Dados insuficientes',
+  };
+  const TEXTOS_TENDENCIA = {
+    crescimento_consistente: '📈 Crescimento consistente',
+    atividade_recente_detectada: '🌱 Atividade recente detectada',
+  };
+  const badgeEvidencia = TEXTOS_EVIDENCIA[g.classificacao_evidencia] || TEXTOS_EVIDENCIA.dados_insuficientes;
+  const mostrarEvidenciaGrupo = g.evidencia_grupo_produto === 'atividade_em_anuncio_confirmado_do_grupo'
+    && g.classificacao_evidencia !== 'oferta_com_atividade';
+  const badgeTendencia = TEXTOS_TENDENCIA[g.classificacao_tendencia] || '';
+
+  document.getElementById('modal-conteudo').innerHTML = `
+    <h2>${(g.nome||'').replace(/</g,'&lt;')}</h2>
+    <div class="badges" style="margin-bottom:10px">
+      <span class="badge score">⚡ Oportunidade ${g.score}/100 <span class="fonte-inline">(indicador calculado)</span></span>
+      ${g.score_comercial != null ? `<span class="badge score">🛒 Potencial comercial ${g.score_comercial}/100${g.cobertura_score != null && g.cobertura_score < 1 ? ` <span class="fonte-inline">(${Math.round(g.cobertura_score*100)}% dos critérios avaliados)</span>` : ''}</span>` : ''}
+      <span class="badge">${g.categoria}</span>
+      ${g.qtd_anuncios > 1 ? `<span class="badge grupo">${g.qtd_anuncios} anúncios agrupados (${g.confianca_agrupamento})</span>` : ''}
+      <span class="badge">${badgeEvidencia}</span>
+      ${mostrarEvidenciaGrupo ? '<span class="badge">🔗 Atividade observada em outro anúncio confirmado do mesmo produto</span>' : ''}
+      ${badgeTendencia ? `<span class="badge">${badgeTendencia}</span>` : ''}
+      ${g.dados_incompletos ? '<span class="badge">ℹ️ dados limitados</span>' : ''}
+    </div>
+    <div class="motivo">${(g.motivo||'').replace(/</g,'&lt;')}</div>
+    <div class="nota-indicador">ℹ️ "Atividade informada" é um dado real da Shopee, mas o período e o critério de cálculo não são divulgados oficialmente pela empresa — pode divergir do total de vendidos exibido na página pública do produto. Um valor baixo ou ausente aqui não é prova de que o produto nunca vendeu, só que a API não informou atividade recente nesse anúncio.</div>
+    <div class="score-detalhe">
+      <div class="score-detalhe-titulo">Como chegamos nesse score:</div>
+      ${linhasScore}
+    </div>
+    ${linhasScoreComercial ? `<div class="score-detalhe">
+      <div class="score-detalhe-titulo">Potencial comercial (Melhores Oportunidades):</div>
+      ${linhasScoreComercial}
+    </div>` : ''}
+    <div style="margin-top:12px; font-weight:700; font-size:13px;">Anúncios pra comparar (menor preço primeiro):</div>
+    ${linhasAnuncios}
+    <div class="legenda-box">${(g.legenda||'').replace(/</g,'&lt;')}</div>
+    <div class="acoes-modal">
+      <button class="acao" id="btnCopiarLegenda">${ICONES.legenda} Copiar legenda</button>
+      <button class="acao marcar" id="btnMarcarPostado" aria-pressed="${jaPostado}">${ICONES.check} ${jaPostado ? 'Postado' : 'Marcar postado'}</button>
+    </div>
+  `;
+  document.getElementById('btnCopiarLegenda').onclick = (e) => copiar(g.legenda || '', e.currentTarget);
+  document.querySelectorAll('#modal-conteudo .btn-copiar-link[data-link]').forEach(btn => {
+    btn.onclick = (e) => { e.stopPropagation(); copiar(btn.dataset.link, btn); };
+  });
+  document.getElementById('btnMarcarPostado').onclick = (e) => {
+    if (postados.has(g.grupo_id)) postados.delete(g.grupo_id); else postados.add(g.grupo_id);
+    salvarPostados(postados);
+    e.currentTarget.setAttribute('aria-pressed', String(postados.has(g.grupo_id)));
+    e.currentTarget.innerHTML = ICONES.check + ' ' + (postados.has(g.grupo_id) ? 'Postado' : 'Marcar postado');
+  };
+
+  overlayEl.classList.add('aberto');
+  modalEl.classList.add('aberto');
+}
+
+// ---------- Oportunidades + Em Alta (um fetch só, dados/inicio.json) ----------
+fetch('dados/inicio.json', {cache: 'no-cache'}).then(r => r.json()).then(dados => {
+  document.getElementById('subtitulo').textContent = `${dados.total_grupos} oportunidades · ${dados.total_anuncios} anúncios · gerado ${dados.gerado_em}`;
+  document.getElementById('rodape-info').textContent = `gerado ${dados.gerado_em}`;
+  renderizarFeed(document.getElementById('feed-oportunidades'), dados.oportunidades, 'Nenhuma oportunidade disponível.');
+
+  if (dados.em_alta_tem_historico) {
+    renderizarFeed(document.getElementById('feed-em-alta'), dados.em_alta, 'Nada em alta no momento.');
+  } else {
+    document.getElementById('view-em-alta').querySelector('.secao-sub').textContent =
+      'Ainda sem histórico de tendência suficiente — mostrando destaques por atividade informada (não é "em alta", é o que teve mais atividade informada até agora).';
+    const feedAlta = document.getElementById('feed-em-alta');
+    feedAlta.innerHTML = '<div class="vazio" style="padding:14px 4px 6px">📊 Isso precisa de pelo menos duas coletas em momentos bem separados pra comparar. Por enquanto, destaques por atividade informada:</div>';
+    const destaques = dados.destaques_vendas || [];
+    if (destaques.length) destaques.forEach(g => feedAlta.appendChild(montarCard(g)));
+  }
+});
+
+// ---------- Categorias ----------
+fetch('dados/categorias_lista.json', {cache: 'no-cache'}).then(r => r.json()).then(categorias => {
+  const lista = document.getElementById('lista-categorias');
+  lista.innerHTML = '';
+  categorias.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'cat-item';
+    item.innerHTML = `<span>${c.nome}</span><span class="contagem">${c.qtd_grupos} oportunidades ›</span>`;
+    item.onclick = () => abrirCategoria(c.nome, c.slug);
+    lista.appendChild(item);
+  });
+});
+
+const ORDENACOES_CATEGORIA = [
+  { id: 'score', label: 'Melhor oportunidade', fn: (a,b) => b.score - a.score },
+  { id: 'comissao', label: 'Maior comissão', fn: (a,b) => (b.commission||0) - (a.commission||0) },
+  { id: 'vendas', label: 'Maior atividade', fn: (a,b) => (b.sales||0) - (a.sales||0) },
+  { id: 'preco', label: 'Menor preço', fn: (a,b) => (a.menor_preco||0) - (b.menor_preco||0) },
+];
+let categoriaAtualOrdenacao = 'score';
+let categoriaAtualDados = [];
+
+async function abrirCategoria(nome, s) {
+  document.getElementById('categorias-lista-wrap').hidden = true;
+  document.getElementById('categoria-detalhe-wrap').hidden = false;
+  document.getElementById('categoria-detalhe-titulo').textContent = nome;
+  document.getElementById('feed-categoria').innerHTML = '<div class="carregando">Carregando categoria...</div>';
+
+  const chipsEl = document.getElementById('chips-ordenar-categoria');
+  chipsEl.innerHTML = '';
+  ORDENACOES_CATEGORIA.forEach(o => {
+    const chip = document.createElement('button');
+    chip.className = 'chip'; chip.textContent = o.label;
+    chip.setAttribute('aria-pressed', String(o.id === categoriaAtualOrdenacao));
+    chip.onclick = () => {
+      categoriaAtualOrdenacao = o.id;
+      [...chipsEl.children].forEach((c,i) => c.setAttribute('aria-pressed', String(ORDENACOES_CATEGORIA[i].id === categoriaAtualOrdenacao)));
+      renderizarCategoria();
+    };
+    chipsEl.appendChild(chip);
+  });
+
+  categoriaAtualDados = await obterCategoria(s);
+  renderizarCategoria();
+}
+function renderizarCategoria() {
+  const fn = ORDENACOES_CATEGORIA.find(o => o.id === categoriaAtualOrdenacao).fn;
+  const ordenado = [...categoriaAtualDados].sort(fn);
+  renderizarFeed(document.getElementById('feed-categoria'), ordenado, 'Nenhum produto nessa categoria.');
+}
+document.getElementById('btnVoltarCategorias').onclick = () => {
+  document.getElementById('categorias-lista-wrap').hidden = false;
+  document.getElementById('categoria-detalhe-wrap').hidden = true;
+};
+
+// ---------- Explorar Catálogo ----------
+let explorarCarregado = false;
+let indiceExplorar = [];
+let explorarFiltrados = [];
+let explorarRenderizados = 0;
+const LOTE_EXPLORAR = 24;
+let explorarOrdenacao = 'score';
+let explorarBusca = '';
+
+const ORDENACOES_EXPLORAR = [
+  { id: 'score', label: 'Melhor oportunidade', fn: (a,b) => b.sc - a.sc },
+  { id: 'comissao', label: 'Maior comissão', fn: (a,b) => (b.com||0) - (a.com||0) },
+  { id: 'vendas', label: 'Maior atividade', fn: (a,b) => (b.vd||0) - (a.vd||0) },
+  { id: 'preco', label: 'Menor preço', fn: (a,b) => (a.preco||0) - (b.preco||0) },
+];
+
+async function carregarExplorar() {
+  explorarCarregado = true;
+  document.getElementById('feed-explorar').innerHTML = '<div class="carregando">Carregando índice completo do catálogo...</div>';
+  const resp = await fetch('dados/explorar_indice.json', {cache: 'no-cache'});
+  indiceExplorar = await resp.json();
+  document.getElementById('explorar-sub').textContent = `${indiceExplorar.length} oportunidades na base completa — busque, filtre, ordene.`;
+
+  const chipsEl = document.getElementById('chips-ordenar-explorar');
+  ORDENACOES_EXPLORAR.forEach(o => {
+    const chip = document.createElement('button');
+    chip.className = 'chip'; chip.textContent = o.label;
+    chip.setAttribute('aria-pressed', String(o.id === explorarOrdenacao));
+    chip.onclick = () => {
+      explorarOrdenacao = o.id;
+      [...chipsEl.children].forEach((c,i) => c.setAttribute('aria-pressed', String(ORDENACOES_EXPLORAR[i].id === explorarOrdenacao)));
+      aplicarFiltroExplorar();
+    };
+    chipsEl.appendChild(chip);
+  });
+
+  document.getElementById('busca-explorar').addEventListener('input', (e) => {
+    explorarBusca = normalizarBusca(e.target.value.trim());
+    aplicarFiltroExplorar();
+  });
+
+  aplicarFiltroExplorar();
+}
+
+function normalizarBusca(texto) {
+  return (texto || '').normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase();
+}
+
+function aplicarFiltroExplorar() {
+  let lista = indiceExplorar;
+  if (explorarBusca) lista = lista.filter(g => normalizarBusca(g.n).includes(explorarBusca));
+  lista = [...lista].sort(ORDENACOES_EXPLORAR.find(o => o.id === explorarOrdenacao).fn);
+  explorarFiltrados = lista;
+  explorarRenderizados = 0;
+  document.getElementById('feed-explorar').innerHTML = '';
+  renderizarLoteExplorar();
+}
+
+async function renderizarLoteExplorar() {
+  const feed = document.getElementById('feed-explorar');
+  const antigoBotao = feed.querySelector('.carregar-mais');
+  if (antigoBotao) antigoBotao.remove();
+
+  const lote = explorarFiltrados.slice(explorarRenderizados, explorarRenderizados + LOTE_EXPLORAR);
+  if (!lote.length && explorarRenderizados === 0) {
+    feed.innerHTML = '<div class="vazio">Nenhum produto encontrado.</div>';
+    return;
+  }
+
+  // busca (1x, com cache) as categorias distintas desse lote, pra pegar foto
+  const categoriasNecessarias = [...new Set(lote.map(g => slugify(g.cat)))];
+  await Promise.all(categoriasNecessarias.map(s => obterCategoria(s)));
+
+  lote.forEach(leve => {
+    const dadosCategoria = cacheCategorias.get(slugify(leve.cat)) || [];
+    const completo = dadosCategoria.find(g => g.grupo_id === leve.id);
+    if (completo) feed.appendChild(montarCard(completo));
+  });
+  explorarRenderizados += lote.length;
+
+  if (explorarRenderizados < explorarFiltrados.length) {
+    const btn = document.createElement('button');
+    btn.className = 'carregar-mais';
+    btn.textContent = `Carregar mais (${explorarFiltrados.length - explorarRenderizados} restantes)`;
+    btn.onclick = renderizarLoteExplorar;
+    feed.appendChild(btn);
+  }
+}
+</script>
+</body></html>
